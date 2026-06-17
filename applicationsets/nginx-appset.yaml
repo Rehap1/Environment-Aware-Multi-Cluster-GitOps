@@ -1,0 +1,43 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+
+metadata:
+  name: nginx-appset
+  namespace: argocd
+
+spec:
+  generators:
+  - list:
+      elements:
+      - cluster: management
+        server: https://kubernetes.default.svc
+        valuesFile: values.yaml
+
+      - cluster: development
+        server: https://172.31.18.224:6443
+        valuesFile: values-dev.yaml
+
+  template:
+    metadata:
+      name: '{{cluster}}-nginx'
+
+    spec:
+      project: default
+
+      source:
+        repoURL: https://github.com/Rehap1/Environment-Aware-Multi-Cluster-GitOps.git
+        targetRevision: main
+        path: charts/nginx
+
+        helm:
+          valueFiles:
+            - '{{valuesFile}}'
+
+      destination:
+        server: '{{server}}'
+        namespace: default
+
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
